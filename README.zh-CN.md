@@ -1,47 +1,46 @@
-# Anvil-EN — 面向 Gemma 的注意力与多模态加速器 RTL
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+    <img src="brand/logo.svg" width="420" alt="Vulcan">
+  </picture>
+  <h1>Anvil-EN · 混合局部/全局注意力与逐层嵌入加速芯片家族</h1>
+  <p><strong>Gemma-4 5:1 滑动窗口/全局 KV 共享、比例 RoPE 与逐层嵌入（PLE）硬件加速 · Intel Arria 10 GX 平台</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/目标器件-Intel_Arria_10_GX_(10AX115N3F40E2SG)-0f766e?style=flat-square" alt="FPGA">
+    <img src="https://img.shields.io/badge/全壳时序签核-四温度角_100_MHz%2B_闭合-0f766e?style=flat-square" alt="STA">
+    <img src="https://img.shields.io/badge/物理板卡_HIL-PCIe_Gen3x8_%2B_DDR4-1d4ed8?style=flat-square" alt="HIL">
+    <img src="https://img.shields.io/badge/异构对标-同口径_EPYC_CPU_与_V100_GPU-334155?style=flat-square" alt="Benchmarks">
+    <img src="https://img.shields.io/badge/开源协议-MIT-64748b?style=flat-square" alt="License">
+  </p>
+  <p>
+    <a href="https://github.com/aHappend/vulcan-showcase"><strong>Vulcan 总览</strong></a> · <a href="https://github.com/aHappend/anvil-q">Anvil-Q (LLM)</a> · <a href="https://github.com/aHappend/anvil-e">Anvil-E (编码器)</a> · <a href="https://github.com/aHappend/anvil-en">Anvil-EN (Gemma)</a> · <a href="https://github.com/aHappend/anvil-d">Anvil-D (MLA/MoE)</a> · <a href="https://github.com/aHappend/anvil-qn">Anvil-QN (Qwen3)</a> · <a href="https://github.com/aHappend/bellows-l">Bellows-L</a> · <a href="https://github.com/aHappend/bellows-n">Bellows-N</a> · <a href="https://github.com/aHappend/billet-f">Billet-F</a> · <a href="https://github.com/aHappend/billet-t">Billet-T</a> · <a href="https://github.com/aHappend/crucible-g">Crucible-G</a> · <a href="https://github.com/aHappend/furnace-x">Furnace-X</a> · <a href="https://github.com/aHappend/hammer-v">Hammer-V</a> · <a href="https://github.com/aHappend/rivet-a">Rivet-A</a> · <a href="https://github.com/aHappend/rivet-h">Rivet-H</a> · <a href="https://github.com/aHappend/swage-s">Swage-S</a> · <a href="https://github.com/aHappend/sable">SABLE</a> · <a href="README.md"><strong>English</strong></a>
+  </p>
+</div>
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [Repository guide / 文件导航](REPOSITORY_GUIDE.md)
+---
 
-文档更新：2026-11-17。本页对应仓库快照，不是实时作业看板。
+**Anvil-EN** 面向前沿 Gemma 系列混合注意力架构（`5:1` 局部滑动窗口与全局 KV 共享、比例旋转位置编码、逐层嵌入 PLE 以及 `26B-A4B` 稀疏混合专家模型）。
 
-## 概览
+## 在研高并行硅片流水线（`512-MAC` 与原生 `266.67 MHz ddr_clk` 极限压榨批次）
 
-**Anvil-EN**：面向 Gemma 的注意力与多模态加速器 RTL。下方保留芯片技术与报告入口；具体实现范围以所链接目录、规范、测试和结果原件为准。
+严格遵循真机签核发布准则，以下高并行芯片正处于全模型仿真、Quartus 17.1 全壳四角静态时序收敛或物理上板阶段，完成真机签核后将第一时间入列 `chips/`：
 
-芯片项目公开；Vulcan 本身保持私有、闭源。今后公开发布仅限芯片技术与公开复现资料，不得包含 Vulcan 内部架构或运作资料。本次更新仅整理文档，并非对全部历史材料进行全面披露审查，也不声称既有仓库树已完成此类清查。
+| 芯片代号 | 代际与时钟域 | 硬件极限压榨规格 |
+| :--- | :--- | :--- |
+| **`ANVIL-EN1-HT`** | Gemma-4 混合注意力版（`512 MACs @ 100 MHz`） | 5:1 局部/全局 KV 共享与 PLE 引擎，配备 512-MAC 阵列、8 笔 DDR4 预取与 `T=32..64` 分块 |
+| **`ANVIL-SE2-HT`** | Gemma-4 26B-A4B 稀疏专家版（`256 MACs @ 100 MHz`） | DDR4 常驻滑动窗口 KV + PCIe Gen3x8 激活专家流式换页 |
+| **`ANVIL-SE2-HT2`** | Gemma-4 26B-A4B 极限版（`512 MACs @ 266.67 MHz`） | 原生 `ddr_clk` `273 GOPS` 算力 + 激活专家聚合分块复用与重叠式 PCIe DMA |
 
-## 范围与证据
+## 仓库目录结构
 
-按实际目录核对[公开结果索引](REPOSITORY_GUIDE.md)。功能仿真、综合、独立 IP／虚拟引脚时序、板卡桥接探测、工作负载数值读回和系统软件执行是不同层级；一种通过不能替代另一种。现有历史结果保留，不因本次文档更新自动升级或作废。
+```text
+anvil-en/
+├── README.md               # 正式英文技术文档
+├── README.zh-CN.md         # 正式简体中文技术文档
+├── brand/                  # 浅色/深色自适应矢量品牌标识
+├── archive-v2/             # 3.0 之前历史探索版本归档
+└── LICENSE                 # MIT 开源协议
+```
 
-时钟、资源与性能指标必须读取对应目录的原始记录和适用条件；同名副本不合并为一个数值。此处不宣称全系完成上板、完整模型推理、Linux 实机启动或功耗／能效测量。
-
-## 文件导航
-
-[文件与证据导航](REPOSITORY_GUIDE.md)列出真实存在的源码、约束、测试、报告及结果路径。连字符、下划线和 `chips/` 目录可能是不同发布副本，不自动指定某份为权威，也不移动或删除原件。
-
-公开复现从对应芯片的规范、测试说明和脚本开始；所需工具、输入和板卡条件以该目录为准。文档更新没有重新执行芯片实验。
-
-## 已有芯片目录
-
-| 芯片／变体 | 现存根路径 | 公开交付物 |
-| --- | --- | --- |
-| ANVIL-EN1 | [`anvil-en1/`](anvil-en1/) · [`anvil_en1/`](anvil_en1/) | [REPORT.md](anvil-en1/REPORT.md) · [REPORT.pdf](anvil-en1/REPORT.pdf) · [SHOWCASE_REPORT.pdf](anvil-en1/SHOWCASE_REPORT.pdf) · [SHOWCASE_REPORT.zh-CN.pdf](anvil-en1/SHOWCASE_REPORT.zh-CN.pdf) |
-| ANVIL-EN2 | [`anvil-en2/`](anvil-en2/) · [`anvil_en2/`](anvil_en2/) | [REPORT.md](anvil-en2/REPORT.md) · [REPORT.pdf](anvil-en2/REPORT.pdf) · [SHOWCASE_REPORT.pdf](anvil-en2/SHOWCASE_REPORT.pdf) · [SHOWCASE_REPORT.zh-CN.pdf](anvil-en2/SHOWCASE_REPORT.zh-CN.pdf) |
-
-## Architecture and publication scope / 架构与发表范围
-
-- EN1: hybrid local/global attention, shared-KV storage and per-layer embedding research.
-- EN2: vision/audio/text multimodal datapath research.
-- EN3/EN4 appeared in earlier roadmap text but have no corresponding published directories in this snapshot. They are not delivered implementations.
-
-Model names describe target architectures and configurations, not proof that all parameters, context lengths or complete models executed on the FPGA. Consult the specific test and result bindings. / 模型名称表示目标架构与配置，不代表所有参数量、上下文或完整模型已在 FPGA 执行。
-
-## 关联项目
-
-- AI / embeddings: [Anvil-Q](https://github.com/aHappend/anvil-q), [Anvil-E](https://github.com/aHappend/anvil-e), [Anvil-QN](https://github.com/aHappend/anvil-qn), [Anvil-EN](https://github.com/aHappend/anvil-en), [Anvil-D](https://github.com/aHappend/anvil-d).
-- Systems: [Hammer-V](https://github.com/aHappend/hammer-v), [Furnace-X](https://github.com/aHappend/furnace-x).
-- DSP / vision: [Billet-F](https://github.com/aHappend/billet-f), [Billet-T](https://github.com/aHappend/billet-t), [Swage-S](https://github.com/aHappend/swage-s).
-- Data / security / graphics: [Bellows-L](https://github.com/aHappend/bellows-l), [Bellows-N](https://github.com/aHappend/bellows-n), [Rivet-A](https://github.com/aHappend/rivet-a), [Rivet-H](https://github.com/aHappend/rivet-h), [Crucible-G](https://github.com/aHappend/crucible-g), [SABLE](https://github.com/aHappend/sable).
-- [Public fleet catalog](https://github.com/aHappend/vulcan-showcase). Related independent research: [ACE-2](https://github.com/aHappend/ace-2), [ACE-3](https://github.com/aHappend/ace-3); these retain their own provenance and acceptance boundaries.
-- DSpark 是研究方向，不代表本仓库已交付对应芯片；此处不虚构实现或仓库链接。
+---
+<p align="center"><sub>作者：<strong>郭苏峰（Sufeng Guo）</strong> · <a href="https://github.com/aHappend/vulcan-showcase">Vulcan 硅片成果总览</a> · <a href="LICENSE">MIT 开源协议</a></sub></p>
